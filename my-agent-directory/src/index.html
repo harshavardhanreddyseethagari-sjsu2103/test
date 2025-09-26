@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <body>
+    <h3>Voice Task</h3>
+    <button id="rec">Record</button>
+    <p id="status"></p>
+    <script>
+      const recBtn = document.getElementById('rec');
+      const status = document.getElementById('status');
+      let recognition;
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        status.innerText = 'Speech recognition not supported in this browser';
+      } else {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognition.onresult = async (e) => {
+          const text = e.results[0][0].transcript;
+          status.innerText = `You said: ${text}`;
+          // send to backend
+          const res = await fetch('/api/run-task', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+          const json = await res.json();
+          console.log(json);
+          status.innerText += '\nTask submitted. Check console for PR link.';
+        };
+        recognition.onerror = (e) => status.innerText = 'Error: ' + e.error;
+      }
+      recBtn.onclick = () => {
+        recognition.start();
+        status.innerText = 'Listening...';
+      };
+    </script>
+  </body>
+</html>
